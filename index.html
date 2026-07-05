@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
+<title>Mediacijos egzamino kortelės</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --surface:#ffffff; --text:#1d2433; --muted:#5b6472; --hint:#8a93a2;
+    --border:#e2e5ea; --accent:#2e5496; --accent-soft:#e6f0fb; --chip:#eef0f3;
+  }
+  body.dark{
+    --bg:#15181d; --surface:#1f242b; --text:#e8ebef; --muted:#a3acba; --hint:#79828f;
+    --border:#2c333c; --accent:#7aa7e6; --accent-soft:#22304a; --chip:#262c34;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+  header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
+  h1{font-size:22px;font-weight:600;margin:0}
+  .sub{color:var(--muted);font-size:14px;margin:2px 0 20px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .chips{margin-bottom:16px}
+  .chip{font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--border);
+    background:var(--chip);color:var(--muted);cursor:pointer;transition:.12s; touch-action: manipulation;}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .meta{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin:4px 2px 10px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:30px 28px;
+    min-height:240px;display:flex;flex-direction:column;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04); touch-action: manipulation;}
+  .badge{align-self:flex-start;font-size:12px;padding:4px 12px;border-radius:8px;background:var(--accent-soft);
+    color:var(--accent);margin-bottom:16px;font-weight:500}
+  .face{flex:1;display:flex;align-items:center}
+  .q{font-size:20px;font-weight:600}
+  .a{font-size:17px}
+  .tip{margin-top:16px;font-size:12px;color:var(--hint)}
+  .controls{display:flex;gap:8px;margin-top:16px}
+  .btn{font:inherit;font-size:14px;padding:10px 14px;border-radius:10px;border:1px solid var(--border);
+    background:var(--surface);color:var(--text);cursor:pointer;transition:.12s; touch-action: manipulation;}
+  .btn.flip{flex:1;font-weight:500}
+  .mark{font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--border);
+    background:transparent;color:var(--muted);cursor:pointer; touch-action: manipulation;}
+  .mark.on{background:#fff3d6;border-color:#e6b800;color:#7a5b00}
+  body.dark .mark.on{background:#3a3413;border-color:#9a8324;color:#f0d97a}
+  .foot{margin-top:22px;font-size:12px;color:var(--hint);text-align:center;line-height:1.8}
+  kbd{background:var(--chip);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:11px}
+  .toolbtn{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);
+    background:var(--surface);color:var(--muted);cursor:pointer; touch-action: manipulation;}
+  
+  /* Ištaisome "užstrigusių" mygtukų problemą iOS įrenginiuose */
+  @media (hover: hover) and (pointer: fine) {
+    .chip:hover{border-color:var(--accent)}
+    .btn:hover{border-color:var(--accent);background:var(--accent-soft)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Mediacijos egzamino kartojimo kortelės</h1>
+      <p class="sub">60 klausimų ir atsakymų pagal egzamino programą. Spustelėkite kortelę – pamatysite atsakymą.</p>
+    </div>
+    <button class="toolbtn" id="theme">Tamsus režimas</button>
+  </header>
+
+  <div class="chips row" id="cats"></div>
+
+  <div class="meta">
+    <span id="counter"></span>
+    <div class="row">
+      <button class="mark" id="markBtn">Pažymėti kartojimui</button>
+      <button class="chip" id="onlyMarked">Tik pažymėtos (0)</button>
+    </div>
+  </div>
+
+  <div class="card" id="card" role="button" tabindex="0" aria-label="Kortelė, spustelėkite atsakymui"></div>
+
+  <div class="controls">
+    <button class="btn" id="prev">‹ Ankstesnė</button>
+    <button class="btn flip" id="flip">Rodyti / slėpti atsakymą</button>
+    <button class="btn" id="next">Kita ›</button>
+    <button class="btn" id="shuffle">Sumaišyti</button>
+  </div>
+
+  <p class="foot">
+    Klaviatūra: <kbd>tarpas</kbd> apversti · <kbd>→</kbd>/<kbd>←</kbd> naršyti · <kbd>s</kbd> sumaišyti · <kbd>m</kbd> pažymėti<br>
+    Failas veikia neprisijungus. Pažymėjimai įsimenami šioje naršyklėje.
+  </p>
+</div>
+
+<script>
+const CARDS = [{"c": "Konfliktas išgėnis", "c": "Konfliktas ir ginšas", "q": "Penki konfliktų sprendimo stiliai (Thomas–Kilmann)?", "a": "Rungimasis, bendradarbiavimas, kompromisas, vengimas, prisitaikymas."}, {"c": "Konfliktas ir ginšas", "q": "Kuo skiriasi konfliktas ir ginšas?", "a": "Konfliktas – platesnė, subjektyvi/emocinė prieštaravimo būsena; ginšas – formalizuotas, teisiškai reikšmingas jo pasireiškimas su priešpriešiniais reikalavimais dėl teisių ir pareigų."}, {"c": "Konfliktas ir ginšas", "q": "Taikinamojo pobūdžio ginţų sprendimo būdai?", "a": "Derybos, sutaikinimas (taikinimas), mediacija."}, {"c": "Konfliktas ir ginšas", "q": "Teisiamojo pobūdžio ginţų sprendimo būdai?", "a": "Teismas ir arbitražas – sprendimą priima trečiasis asmuo ir jis privalomas."}, {"c": "Konfliktas ir ginšas", "q": "Kas yra konflikto eskalacija?", "a": "Konflikto intensyvumo augimas: pozicijų kietėjimas, perėjimas nuo problemos prie asmenybių, dalyvių daugėjimas (F. Glasl – 9 pakopos)."}, {"c": "Konfliktas ir ginšas", "q": "Pagrindinės konfliktų priežastys (Moore'o ratas)?", "a": "Ištekliai, interesai/poreikiai, vertybės, santykiai, informacija, struktūra/vaidmenys."}, {"c": "Konfliktas ir ginšas", "q": "Konflikto stadijos?", "a": "Latentinė → suvokimo → eskalacijos → kulminacija → deeskalacija → pabaiga ir pasekmės."}, {"c": "Mediacijos samprata", "q": "Mediacijos sąvoka?", "a": "Ginţų sprendimo procedūra, kai vienas ar keli nešališki mediatoriai padeda šalims pačioms taikiai išsprėsti giną."}, {"c": "Mediacijos samprata", "q": "Kada mediacija iš viso galima?", "a": "Tik dėl tokio giną, dėl kurio pagal įstatymus šalims leidžiama sudaryti taikos sutartį."}, {"c": "Mediacijos samprata", "q": "Skiriamieji mediacijos bruožai?", "a": "Savanoriškumas, šalių valdoma rezultato kontrolė, orientacija į interesus, konfidencialumas, neformalumas, nešališkas tarpininkas."}, {"c": "Mediacijos samprata", "q": "Pagrindinė ES mediacijos direktyva?", "a": "Direktyva 2008/52/EB dėl tam tikrų mediacijos civilinėse ir komercinėse bylose aspektų."}, {"c": "Mediacijos samprata", "q": "Nuo kada Lietuvoje privalomoji šeimos mediacija?", "a": "Nuo 2020-01-01 (ginťo teisena CPK tvarka nagrinėjamiems šeimos ginţams)."}, {"c": "Mediacijos samprata", "q": "Mediacijos ir teisės į teismą santykis?", "a": "Privalomoji mediacija teisės kreiptis į teismą nepanaikina, tik atideda kreipimąsi – laikoma proporcingu ribojimu."}, {"c": "Principai", "q": "Savanoriškumo principas?", "a": "Šalys laisvai pasirenka mediaciją, dalyvauja ir bet kada gali pasitraukti nenurodydamos priežasčių; niekas neverčiamas susitarti."}, {"c": "Principai", "q": "Ar privalomoji mediacija pažeidžia savanoriškumą?", "a": "Privaloma tik pabandyti (dalyvauti), bet ne susitarti; tai savanoriškumo ribojimas, ne panaikinimas."}, {"c": "Principai", "q": "Nešališkumas vs neutralumas?", "a": "Nešališkumas – nepalaiko nė vienos šalies, nėra išankstinio nusistatymo; neutralumas – nesuinteresuotas baigtimi, nepriklausomas."}, {"c": "Principai", "q": "Kur reglamentuojamas konfidencialumas?", "a": "Mediacijos įstatymo 17 str.: informacija neatskleidžiama ir negali būti įrodymu teisme (su išimtimis ar šalių sutikimu)."}, {"c": "Principai", "q": "Konfidencialumo išimtys nuo 2025-01-01?", "a": "Atskleidžiama tik kai būtina apsaugoti vaiko interesus arba užkirsti kelią nusikalstamoms veikoms (žalai sveikatai/gyvybei)."}, {"c": "Principai", "q": "Išvardink mediacijos principus.", "a": "Savanoriškumo; abipusės pagarbos/tolerancijos; konfidencialumo; nešališkumo ir neutralumo; kvalifikuotos veiklos; kooperavimosi; sąžiningumo; neformalumo, ekonomiškumo, universalumo."}, {"c": "Mediatorius ir stiliai", "q": "Trys mediacijos stiliai?", "a": "Lengvinamasis (fasilitatyvusis), vertinamasis (evaliuacinis), transformacinis."}, {"c": "Mediatorius ir stiliai", "q": "Lengvinamasis stilius?", "a": "Mediatorius valdo procesą, padeda komunikuoti ir atskleisti interesus, bet neteikia vertinimų ir nesiūlo sprendimų."}, {"c": "Mediatorius ir stiliai", "q": "Transformacinis stilius?", "a": "Dėmesys ne tiek susitarimui, kiek santykių „transformacijai“ – įgalinimui (empowerment) ir pripažinimui (recognition)."}, {"c": "Mediatorius ir stiliai", "q": "Kas yra komediacija?", "a": "Mediaciją kartu veda du ar daugiau mediatorių – kompetencijų papildymas, lyčių/kultūrų balansas, geresnis proceso valdymas."}, {"c": "Mediatorius ir stiliai", "q": "Už ką atsako mediatorius, o už ką – šalys?", "a": "Mediatorius atsako už procesą; šalys – už turinį ir rezultatą (sprendimą priima pačios)."}, {"c": "Procesas", "q": "Mediacijos sesijos etapai?", "a": "Mediatoriaus įvadas (monologas) → šalių pasisakymai → sprėstinų klausimų įvardijimas ir interesų tyrinėjimas → bendra diskusija → sprendimo priėmimas."}, {"c": "Procesas", "q": "Trys mediacijos stadijos?", "a": "Pasirengimas mediacijai → mediacijos sesija → postmediacinė stadija."}, {"c": "Procesas", "q": "Kas yra kokusas (privatus susitikimas)?", "a": "Atskiras mediatoriaus susitikimas su viena šalimi; apie jį (neatskleidžiant turinio) informuojama kita šalis; nuo 2025 inicijuojama su abiem šalimis."}, {"c": "Procesas", "q": "Kas nutinka ieškinio senačiui mediacijos metu?", "a": "Senaties terminų eiga sustabdoma mediacijos vykdymo laikotarpiui."}, {"c": "Procesas", "q": "Mediacijos pabaigos atvejai?", "a": "Sudaryta taikos sutartis; šalies rašytinis pasitraukimas; abiejų susitarimas nutraukti; mediatoriaus nutraukimas; termino pabaiga."}, {"c": "Procesas", "q": "Taikos sutarties galia patvirtinus teisme?", "a": "Įgyja res judicata galią ir tampa vykdomuoju dokumentu (galima priverstinis vykdymas)."}, {"c": "Technikos", "q": "Mediatoriaus bendravimo technikos?", "a": "Aktyvus klausymasis, perfrazavimas, neutralizavimas, įrėminimo keitimas, efektyvus klausinėjimas, apibendrinimas."}, {"c": "Technikos", "q": "Kas yra perfrazavimas?", "a": "Pasakyto turinio pakartojimas savais žodžiais, patikrinant supratimą ir parodant šaliai, kad ji išgirsta."}, {"c": "Technikos", "q": "Įrėminimo keitimas (reframing)?", "a": "Situacijos pateikimas kitu rakursu – nuo kaltinimo prie bendro tikslo ar galimybės."}, {"c": "Technikos", "q": "Keturi Harvardo principinių derybų elementai?", "a": "Atskirti žmones nuo problemos; dėmesys interesams, ne pozicijoms; abiem naudingi variantai; objektyvūs vertinimo kriterijai."}, {"c": "Technikos", "q": "Kas yra BATNA?", "a": "Geriausia alternatyva deryboms (Best Alternative To a Negotiated Agreement) – ką šalis darytų, jei nesusitartų."}, {"c": "Technikos", "q": "Realybės testas?", "a": "Šalių idėjų realistiškumo ir įgyvendinamumo tikrinimas: konkretumas, sąnaudos, terminai, pasekmės, alternatyvos."}, {"c": "Atskiri ginţai", "q": "Šeimos ginţų specifika?", "a": "Emocijų gausa, dalyvių psichologinis pažeidžiamumas, santykių išsaugojimo poreikis, galios disbalansas."}, {"c": "Atskiri ginţai", "q": "Kada vaiką galima įtraukti į mediaciją?", "a": "Profesionaliai ir saugiai, tik bendru abiejų tėvų (ar kitų atstovų pagal įstatymą) sutikimu – ne vienašališkai."}, {"c": "Atskiri ginţai", "q": "Smurtas artimoje aplinkoje ir mediacija?", "a": "Dažnai netinkama dėl galios disbalanso; numatytos išimtys iš privalomosios mediacijos (nuo 2025 – ir apsaugos orderio atvejis)."}, {"c": "Atskiri ginţai", "q": "Tarptautinių šeimos ginţų teisės aktai?", "a": "1980 m. Hagos konvencija dėl tarptautinio vaikų grobimo ir Reglamentas (ES) 2019/1111."}, {"c": "Atskiri ginţai", "q": "Administracinių ginţų mediacijos ypatumas?", "a": "Viešojo subjekto galios ribotos teisėtumo, kompetencijos ir viešojo intereso – susitarti galima tik diskrecijos ribose."}, {"c": "Atskiri ginţai", "q": "Pacientų ginţų mediacijos ypatumas?", "a": "Stiprios emocijos, informacijos asimetrija; dažnai svarbiau paaiškinimas/atsiprašymas nei piniginė kompensacija."}, {"c": "Teisminė mediacija", "q": "Teisminės mediacijos ir teismo taikinimo skirtumas?", "a": "Teisminį taikinimą vykdo pati bylą nagrinėjantis teisėjas (Mediacijos įst. netaikomas); teisminės mediaciją – mediatorius."}, {"c": "Teisminė mediacija", "q": "Ar tas pats teisėjas gali byloje būti ir mediatorius?", "a": "Ne – funkcijos toje pačioje byloje griežtai atskiriamos (nešališkumas, konfidencialumas)."}, {"c": "Teisminė mediacija", "q": "Kas vykdo teisminės mediaciją?", "a": "Mediatoriai iš Mediatorių sąrašo; mediatoriai teisėjai gali vykdyti tik teisminės mediaciją."}, {"c": "Teisminė mediacija", "q": "Kaip baigiasi sėkminga teisminė mediacija?", "a": "Sudaroma taikos sutartis, teismas ją tvirtina ir byla (ar jos dalis) nutraukiama."}, {"c": "Profesinė veikla", "q": "Reikalavimai norintiems tapti mediatoriumi?", "a": "Aukštasis išsilavinimas, baziniai mokymai (nuo 2025 – 48 ak. val.), išlaikytas egzaminas, nepriekaištinga reputacija, įrašymas į sąrašą."}, {"c": "Profesinė veikla", "q": "Kvalifikacijos tobulinimas nuo 2025?", "a": "Ne mažiau kaip 24 akademinės valandos per 3 metus."}, {"c": "Profesinė veikla", "q": "Kas nuo 2025 vykdo mediatorių savivaldą?", "a": "Lietuvos mediatorių rūmai (LMR): tvarko sąrašą, organizuoja egzaminą, prižiūri kvalifikaciją ir veiklos vertinimą."}, {"c": "Profesinė veikla", "q": "Kas nagrinėja skundus dėl mediatorių veiklos?", "a": "Mediatorių veiklos vertinimo komisija; jos sprendimas skundžiamas ABTĮ nustatyta tvarka."}, {"c": "Profesinė veikla", "q": "Pagrindinis mediatorių etikos dokumentas?", "a": "2004 m. Europos mediatorių elgesio kodeksas."}, {"c": "Teisinės žnios", "q": "Trys bendrieji civilinės teisės principai (CK 1.5)?", "a": "Sąžiningumas, teisingumas, protingumas."}, {"c": "Teisinės žnios", "q": "Bendrasis ieškinio senaties terminas?", "a": "10 metų (CK 1.125); atskiroms reikalavimų rūšims yra sutrumpintų terminų."}, {"c": "Teisinės žnios", "q": "Kada atsiranda visiškas civilinis veiksnumas?", "a": "Sulaukus 18 metų (CK 2.5); galimas emancipuotas nepilnametis nuo 16 m. teismo sprendimu."}, {"c": "Teisinės žnios", "q": "Sandorių formos?", "a": "Žodinė, paprasta rašytinė ir notarinė."}, {"c": "Teisinės žnios", "q": "Niekiniai vs nuginčiujami sandoriai?", "a": "Niekiniai negalioja nuo sudarymo momento; nuginčiujami galioja, kol teismas pripažįsta juos negaliojančiais."}, {"c": "Teisinės žnios", "q": "Sutuoktinių turto įstatyminis režimas?", "a": "Po santuokos įgytas turtas – bendroji jungtinė nuosavybė (su išimtimis: iki santuokos įgytas, dovanotas, paveldėtas turtas)."}, {"c": "Teisinės žnios", "q": "Kas yra taikos sutartis (CK 6.983)?", "a": "Sutartis, kuria šalys abipusėmis nuolaidomis išsprendžia giną arba užkerta kelią jam kilti ateityje."}, {"c": "Teisinės žnios", "q": "Kada taikos sutartis negalima?", "a": "Dėl klausimų, kurių įstatymas neleidžia (pvz., tėvų valdžios apribojimo), ar pažeidžiant imperatyvias normas/viešąją tvarką."}, {"c": "Teisinės žnios", "q": "Įgaliojimo forma?", "a": "Rašytinė; tam tikrais atvejais privaloma notarinė forma (CK 2.138)."}, {"c": "Teisinės žnios", "q": "VAĮ viešojo administravimo principų pavyzdžiai?", "a": "Įstatymo viršenybės, objektyvumo, proporcingumo, nepiktnaudžiavimo valdžia, „vieno langelio“, skaidrumo, atsakomybės."}, {"c": "Teisinės žnios", "q": "Administracinio akto rūšys?", "a": "Norminiai (skirti neapibrėžtam asmenų ratui, taikomi pakartotinai) ir individualūs (konkrečiam asmeniui, vienkartiniai)."}];
+const KEY = "med_korteles_v1";
+let store = {}; 
+try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) { store = {}; }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e){} }
+function idOf(c){ return c.q; }
+
+const cats = [...new Set(CARDS.map(c=>c.c))];
+let activeCat = "Visos";
+let onlyMarked = false;
+let list = CARDS.slice();
+let idx = 0, flipped = false;
+
+const $ = id => document.getElementById(id);
+
+function markedCount(){ return CARDS.filter(c=>store[idOf(c)]).length; }
+
+function buildList(){
+  list = CARDS.filter(c => (activeCat==="Visos"||c.c===activeCat) && (!onlyMarked || store[idOf(c)]));
+  if(list.length===0){ list = CARDS.filter(c => activeCat==="Visos"||c.c===activeCat); onlyMarked=false; }
+  idx = 0; flipped = false;
+}
+
+function renderChips(){
+  const wrap = $("cats"); wrap.innerHTML="";
+  const mk = (label,count)=>{
+    const b=document.createElement("button"); b.className="chip"+(label===activeCat?" on":"");
+    b.textContent = label+" ("+count+")";
+    b.addEventListener("click", () => { activeCat=label; buildList(); renderAll(); });
+    return b;
+  };
+  wrap.appendChild(mk("Visos", CARDS.length));
+  cats.forEach(c=> wrap.appendChild(mk(c, CARDS.filter(x=>x.c===c).length)));
+}
+
+function render(){
+  const c = list[idx]; const card=$("card");
+  if(!c){ card.innerHTML=""; return; }
+  $("counter").textContent = "Kortelė "+(idx+1)+" iš "+list.length;
+  const marked = !!store[idOf(c)];
+  $("markBtn").textContent = marked ? "✓ Pažymėta kartojimui" : "Pažymėti kartojimui";
+  $("markBtn").className = "mark"+(marked?" on":"");
+  $("onlyMarked").textContent = "Tik pažymėtos ("+markedCount()+")";
+  $("onlyMarked").className = "chip"+(onlyMarked?" on":"");
+  const face = flipped
+    ? '<div class="a">'+c.a+'</div>'
+    : '<div class="q">'+c.q+'</div>';
+  const tip = flipped ? "Spustelėkite – grįžti prie klausimo" : "Spustelėkite – pamatyti atsakymą";
+  card.innerHTML = '<span class="badge">'+c.c+'</span><div class="face">'+face+'</div><div class="tip">'+tip+'</div>';
+}
+function renderAll(){ renderChips(); render(); }
+
+function flip(){ flipped=!flipped; render(); }
+function next(){ if(!list.length)return; idx=(idx+1)%list.length; flipped=false; render(); }
+function prev(){ if(!list.length)return; idx=(idx-1+list.length)%list.length; flipped=false; render(); }
+function shuffle(){ for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]];} idx=0; flipped=false; render(); }
+function toggleMark(){ const c=list[idx]; if(!c)return; const k=idOf(c); if(store[k])delete store[k]; else store[k]=1; save(); render(); }
+
+// iOS palaikymui vietoje .onclick naudojame addEventListener
+$("card").addEventListener("click", flip);
+$("card").addEventListener("keydown", e => { if(e.key===" "||e.key==="Enter"){ e.preventDefault(); flip(); } });
+$("flip").addEventListener("click", flip);
+$("next").addEventListener("click", next);
+$("prev").addEventListener("click", prev);
+$("shuffle").addEventListener("click", shuffle);
+$("markBtn").addEventListener("click", toggleMark);
+$("onlyMarked").addEventListener("click", () => { onlyMarked=!onlyMarked; buildList(); renderAll(); });
+$("theme").addEventListener("click", () => { 
+  document.body.classList.toggle("dark");
+  $("theme").textContent = document.body.classList.contains("dark") ? "Šviesus režimas" : "Tamsus režimas";
+  try { localStorage.setItem(KEY+"_theme", document.body.classList.contains("dark")?"1":"0"); } catch(e){} 
+});
+
+document.addEventListener("keydown", e => {
+  if(e.target===$("card")) return;
+  if(e.key==="ArrowRight") next();
+  else if(e.key==="ArrowLeft") prev();
+  else if(e.key===" "){ e.preventDefault(); flip(); }
+  else if(e.key.toLowerCase()==="s") shuffle();
+  else if(e.key.toLowerCase()==="m") toggleMark();
+});
+
+try { 
+  if(localStorage.getItem(KEY+"_theme")==="1") { 
+    document.body.classList.add("dark"); 
+    $("theme").textContent="Šviesus režimas"; 
+  } 
+} catch(e){}
+
+buildList(); 
+renderAll();
+</script>
+</body>
+</html>
